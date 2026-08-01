@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>वंशावली जनरेटर</title>
+
+<!-- PWA Meta Tags -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#333333">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<link href="https://fonts.googleapis.com/css2?family=Kalam&display=swap" rel="stylesheet">
+
+<style>
+body{
+    background:#525659;
+    margin:0;
+    padding:10px;
+    font-family:Arial,sans-serif;
+}
+.page{
+    background:#fff;
+    width:210mm;
+    min-height:297mm;
+    margin:auto;
+    padding:15mm 20mm;
+    box-shadow:0 0 10px rgba(0,0,0,.5);
+    box-sizing:border-box;
+    display:flex;
+    flex-direction:column;
+}
+.toolbar{
+    position:sticky;
+    top:0;
+    background:#333;
+    color:#fff;
+    padding:12px;
+    display:flex;
+    gap:12px;
+    flex-wrap:wrap;
+    justify-content:center;
+    align-items:center;
+    z-index: 1000;
+}
+.toolbar button,select{
+    padding:6px 10px;
+    border:none;
+    border-radius:4px;
+    cursor:pointer;
+}
+.btn-print{background:#27ae60;color:#fff}
+.btn-add{background:#2980b9;color:#fff}
+.btn-rem{background:#c0392b;color:#fff}
+.btn-install{background:#f39c12;color:#fff;display:none;}
+
+h2{
+    text-align:center;
+    text-decoration:underline;
+    font-weight:normal;
+    margin-bottom:20px;
+    outline: none;
+}
+
+.vanshavali-container{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+}
+.row{
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+}
+.input-wrap{
+    display:flex;
+    gap:10px;
+    justify-content:center;
+    align-items:center;
+}
+.input-line{
+    min-width:280px;
+    text-align:center;
+    font-family:'Kalam',cursive;
+    font-size:1.3rem;
+    border-bottom:1px dotted #000;
+    outline:none;
+}
+.label{width:auto; min-width: 110px; font-size:.9rem; outline: none;}
+
+.content-section{
+    margin-top:30px;
+    line-height:1.8;
+    font-size:1.1rem;
+    text-align:justify;
+    border-top:1px solid #eee;
+    padding-top:20px;
+    outline: none;
+}
+.editable-span{
+    font-family:'Kalam',cursive;
+    border-bottom:1px dotted #000;
+    padding:0 6px;
+    outline:none;
+}
+
+#certDisplay{
+    border-bottom:1px dotted #000;
+    padding:0 10px;
+    font-family:'Kalam',cursive;
+    outline: none;
+}
+
+.signature{
+    margin-top:7em;
+    text-align:right;
+    font-size:1.05rem;
+}
+.signature .line{
+    border-top:1px solid #000;
+    width:260px;
+    margin-left:auto;
+    margin-bottom:6px;
+}
+
+@media print{
+    body{background:#fff;padding:0}
+    .toolbar{display:none} 
+    .page{box-shadow:none;margin:0;width:100%}
+}
+
+.prepared-by {
+    width: 100%;
+    text-align: center;
+    background: #0000ff;
+    color: #ffffff;
+    font-weight: bold;
+    text-decoration: underline;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-size: 1.1rem;
+    padding: 8px 0;
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+    text-shadow: 0 0 6px rgba(255,255,255,0.4);
+}
+</style>
+</head>
+
+<body>
+
+<div class="toolbar">
+    <div class="prepared-by">Prepared By Chhotu</div>
+
+    <select id="genderToggle" onchange="updateGender()">
+        <option value="आवेदक">आवेदक (पुरुष)</option>
+        <option value="आवेदिका">आवेदिका (महिला)</option>
+    </select>
+
+    <select id="signerToggle" onchange="updateSigner()">
+        <option value="ग्राम प्रधान">ग्राम प्रधान</option>
+        <option value="मुखिया">मुखिया</option>
+    </select>
+
+    <button class="btn-add" onclick="addRow()">➕ पीढ़ी जोड़ें</button>
+    <button class="btn-rem" onclick="removeRow()">➖ हटाएँ</button>
+
+    <label><input type="checkbox" class="cert-check" value="जाति प्रमाण पत्र" checked onchange="updateCerts()"> जाति</label>
+    <label><input type="checkbox" class="cert-check" value="आवासीय प्रमाण पत्र" checked onchange="updateCerts()"> आवासीय</label>
+    <label><input type="checkbox" class="cert-check" value="आय प्रमाण पत्र" onchange="updateCerts()"> आय</label>
+
+    <button class="btn-print" onclick="window.print()">🖨️ प्रिंट</button>
+    <button id="installBtn" class="btn-install">📲 एप इंस्टॉल करें</button>
+</div>
+
+<div class="page">
+
+<h2 contenteditable="true">वंशावली</h2>
+
+<div class="vanshavali-container">
+    <div class="row">
+        <div class="input-wrap">
+            <span class="input-line" contenteditable="true" onkeydown="moveNext(event,this)"></span>
+            <span class="label" contenteditable="true">(खतियानधारी)</span>
+        </div>
+    </div>
+
+    <div id="dynamicRows"></div>
+
+    <div class="row">
+        <div class="input-wrap">
+            <span class="input-line" id="applicantInput" contenteditable="true" oninput="syncNames()"></span>
+            <span class="label" contenteditable="true">(<span class="genderLabel">आवेदक</span>)</span>
+        </div>
+    </div>
+</div>
+
+<div class="content-section" contenteditable="true">
+    प्रमाणित किया जाता है कि <span class="genderLabel" contenteditable="false">आवेदक</span> - 
+    <span id="targetName" class="editable-span" contenteditable="true"></span>,
+    पिता - <span id="targetFather" class="editable-span" contenteditable="true"></span>,
+    ग्राम - <span class="editable-span" contenteditable="true">तिलावनी बाड़ाघाट</span>,
+    पंचायत - <span class="editable-span" contenteditable="true">सुरदा</span>,
+    पोस्ट - <span class="editable-span" contenteditable="true">सुरदा माइन्स</span>,
+    थाना - <span class="editable-span" contenteditable="true">मुसाबनी</span>,
+    जिला - <span class="editable-span" contenteditable="true">पूर्वी सिंहभूम</span>,
+    पिन - <span class="editable-span" contenteditable="true">832303</span>
+    का स्थायी निवासी है।
+    <br><br>
+    मैं <span class="genderLabel" contenteditable="false">आवेदक</span> - 
+    <span id="targetNameLower" class="editable-span" contenteditable="true"></span>
+    को व्यक्तिगत रूप से जानता एवं पहचानता हूँ।
+    <br><br>
+    अतः मैं इनके
+    <span id="certDisplay" contenteditable="true">जाति प्रमाण पत्र और आवासीय प्रमाण पत्र</span>
+    बनाने की अनुशंसा करता हूँ।
+</div>
+
+<div class="signature">
+    <div class="line"></div>
+    <span id="signerText" contenteditable="true">ग्राम प्रधान</span> <span contenteditable="true">का हस्ताक्षर</span>
+</div>
+
+</div>
+
+<script>
+function updateGender(){
+    let v = document.getElementById("genderToggle").value;
+    document.querySelectorAll(".genderLabel").forEach(e => e.innerText = v);
+}
+function updateSigner(){
+    document.getElementById("signerText").innerText =
+    document.getElementById("signerToggle").value;
+}
+function syncNames(){
+    let name = document.getElementById("applicantInput").innerText;
+    document.getElementById("targetName").innerText = name;
+    document.getElementById("targetNameLower").innerText = name;
+    let lines = document.querySelectorAll(".input-line");
+    if(lines.length > 1){
+        document.getElementById("targetFather").innerText =
+        lines[lines.length-2].innerText;
+    }
+}
+function moveNext(e,el){
+    if(e.key === "Enter"){
+        e.preventDefault();
+        let inputs = [...document.querySelectorAll(".input-line")];
+        let i = inputs.indexOf(el);
+        if(inputs[i+1]) inputs[i+1].focus();
+    }
+}
+function addRow(){
+    let d = document.getElementById("dynamicRows");
+    let r = document.createElement("div");
+    r.className = "row";
+    r.innerHTML = `<div class="input-wrap">
+        <span class="input-line" contenteditable="true" 
+        oninput="syncNames()" 
+        onkeydown="moveNext(event,this)"></span>
+        <span class="label" contenteditable="true">(पीढ़ी)</span>
+    </div>`;
+    d.appendChild(r);
+}
+function removeRow(){
+    let d = document.getElementById("dynamicRows");
+    if(d.lastChild) d.removeChild(d.lastChild);
+}
+function updateCerts(){
+    let s = [...document.querySelectorAll(".cert-check:checked")]
+    .map(e => e.value);
+    let t = s.length === 0 ? "" :
+            s.length === 1 ? s[0] :
+            s.slice(0,-1).join(", ") + " और " + s.at(-1);
+    document.getElementById("certDisplay").innerText = t;
+}
+
+// Service Worker Registration
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+            .then(reg => console.log('SW Registered'))
+            .catch(err => console.log('SW Error', err));
+    });
+}
+
+// Install App Button Logic
+let deferredPrompt;
+const installBtn = document.getElementById('installBtn');
+
+window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.style.display = 'inline-block';
+});
+
+installBtn.addEventListener('click', () => {
+    installBtn.style.display = 'none';
+    if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then((choiceResult) => {
+            deferredPrompt = null;
+        });
+    }
+});
+</script>
+
+</body>
+</html>
